@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import LoaderScreen from "../screens/LoaderScreen";
 import VideoScreen from "../screens/VideoScreen";
@@ -8,6 +8,7 @@ import SignupScreen from "../screens/SignupScreen";
 import SurveyScreen from "../screens/SurveyScreen";
 import SurveyLoaderScreen from "../screens/SurveyLoaderScreen";
 import HomeNavigator from "./HomeNavigator";
+import MixerDesign from "../screens/mixer/MixerDesign";
 import MultiSoundPlayer from "../screens/Player/MultiSoundPlayer";
 import MiniPlayer from "../screens/Player/MiniPlayer";
 import MainPlayer from "../screens/Player/MainPlayer";
@@ -22,22 +23,57 @@ import BruxismDetail from "../screens/Sleeppedia/BruxismDetail";
 import RestlessLegDetail from "../screens/Sleeppedia/RestlessLegDetail";
 import { useMiniPlayer } from "../context/MiniPlayerContext";
 import { useBackgroundMusic } from "../context/BackgroundMusicContext";
+import * as Notifications from "expo-notifications";
 
 const Stack = createNativeStackNavigator();
+const navigationRef = createNavigationContainerRef();
 
 const AppNavigator = () => {
-  const { miniPlayerVisible, showMiniPlayer, hideMiniPlayer } = useMiniPlayer();
-  const { playBackgroundMusic, stopBackgroundMusic } = useBackgroundMusic();
+  const { miniPlayerVisible } = useMiniPlayer();
+  const { stopBackgroundMusic } = useBackgroundMusic();
   const [expanded, setExpanded] = React.useState(false);
 
   const handleExpand = () => setExpanded(true);
   const handleCollapse = () => setExpanded(false);
 
-  // We'll control background music in individual screens instead of app-wide
-  // This allows us to play music only on specific screens like Survey
+  // Navigate to Tracker tab when a notification is tapped
+  useEffect(() => {
+    // Handle taps while app is running
+    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response?.notification?.request?.content?.data;
+      if (data?.navigateTo === "Tracker") {
+        if (navigationRef.isReady()) {
+          navigationRef.navigate("Main", { screen: "Tracker" });
+        }
+      }
+    });
+
+    // Handle cold-start tap (app opened by tapping the notification)
+    (async () => {
+      const lastResponse = await Notifications.getLastNotificationResponseAsync();
+      const data = lastResponse?.notification?.request?.content?.data;
+      if (data?.navigateTo === "Tracker") {
+        // navigationRef becomes ready after NavigationContainer mounts
+        const tryNavigate = () => {
+          if (navigationRef.isReady()) {
+            navigationRef.navigate("Main", { screen: "Tracker" });
+          } else {
+            requestAnimationFrame(tryNavigate);
+          }
+        };
+        tryNavigate();
+      }
+    })();
+
+    return () => {
+      responseSub.remove();
+    };
+  }, []);
 
   return (
-    <NavigationContainer>
+    <NavigationContainer
+      ref={navigationRef}
+    >
       <Stack.Navigator 
         initialRouteName="Loader"
         screenListeners={{
@@ -58,6 +94,7 @@ const AppNavigator = () => {
         <Stack.Screen name="Survey" component={SurveyScreen} options={{ headerShown: false }} />
         <Stack.Screen name="SurveyLoader" component={SurveyLoaderScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Main" component={HomeNavigator} options={{ headerShown: false }} />
+        <Stack.Screen name="Mixer" component={MixerDesign} options={{ headerShown: false }} />
         <Stack.Screen name="MainPlayer" component={MainPlayer} options={{ headerShown: false }} />
         <Stack.Screen name="Player" component={MultiSoundPlayer} options={{ headerShown: false }} />
         <Stack.Screen name="StoryPlayer" component={StoryPlayer} options={{ headerShown: false }} />

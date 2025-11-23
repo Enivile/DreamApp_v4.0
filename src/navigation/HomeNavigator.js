@@ -4,8 +4,8 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import HomePage from "../screens/HomeScreens/HomePage";
 import AidsScreen from "../screens/HomeScreens/ImprovedAidsScreen";
 import { Ionicons } from "@expo/vector-icons";
-import Tracker from "../screens/HomeScreens/Tracker";
-import Report from "../screens/HomeScreens/Report"
+import TrackerDesign from "../screens/tracker/TrackerDesign";
+import JournalScreen from "../screens/journal/JournalScreen"
 import Profile from "../screens/HomeScreens/Profile";
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -73,14 +73,14 @@ const HomeNavigator = () => {
       />
       <Tab.Screen
         name="Tracker"
-        component={Tracker}
+        component={TrackerDesign}
         options={{
           tabBarIcon: ({ color, size, focused }) => (
             <View style={styles.tabItem}>
               <LinearGradient
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                colors={["rgba(137, 43, 226, 1)", '#172d99']} // Changed from green to purple
+                colors={["rgba(137, 43, 226, 1)", '#172d99']}
                 style={[styles.trackerButton, focused ? styles.activeTrackerButton : null]}
               >
                 <Image 
@@ -93,10 +93,19 @@ const HomeNavigator = () => {
             </View>
           ),
         }}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            // Allow the tab to navigate, then set a param to open the dialog
+            // We avoid preventing default so the tab switches as normal
+            setTimeout(() => {
+              navigation.setParams({ openTrackerDialog: true });
+            }, 0);
+          },
+        })}
       />
       <Tab.Screen
         name="Journal"
-        component={Report}
+        component={JournalScreen}
         options={{
           tabBarIcon: ({ color, size, focused }) => (
             <View style={styles.tabItem}>
